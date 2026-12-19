@@ -56,6 +56,9 @@ export default async function Home({
   searchParams: Promise<{ programId?: string }>;
 }) {
   const { programId } = await searchParams;
+  // APP_MODE=libre despliega esta misma app como entrenamiento libre;
+  // sin definir o APP_MODE=programas, comportamiento habitual.
+  if (process.env.APP_MODE === 'libre') redirect('/libre');
   if (!programId) redirect('/programs');
   const [sessions, programName] = await Promise.all([
     getSessions(programId),

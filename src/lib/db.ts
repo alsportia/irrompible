@@ -64,7 +64,7 @@ function createLocalClient(): DbClient {
 // ── Turso client (production) ──────────────────────────────────────────────
 function createTursoClient(): DbClient {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { createClient } = require('@libsql/client') as typeof import('@libsql/client');
+  const { createClient } = require('@libsql/client/web') as typeof import('@libsql/client/web');
   const client = createClient({
     url: process.env.TURSO_DATABASE_URL!,
     authToken: process.env.TURSO_AUTH_TOKEN,
