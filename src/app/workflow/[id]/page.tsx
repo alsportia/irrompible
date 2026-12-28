@@ -70,6 +70,7 @@ function applyEnergy(exercises: ExerciseRow[], pct: number): ExerciseRow[] {
 
   return exercises
     .map(ex => {
+      if (ex.block_type === "warmup" || ex.block_type === "mobility") return ex;
       let next = ex;
       if (ex.reps && ex.reps !== "0") {
         const n = parseInt(ex.reps);

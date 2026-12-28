@@ -85,6 +85,8 @@ function applyEnergy(exercises: ExerciseRow[], pct: number): ExerciseRow[] {
   if (pct >= 1) return exercises;
   return exercises
     .map(ex => {
+      // El calentamiento y la movilidad no se escalan con el nivel de energía
+      if (ex.block_type === "warmup" || ex.block_type === "mobility") return ex;
       let next = ex;
       if (ex.reps && ex.reps !== "0") {
         const n = parseInt(ex.reps);
@@ -355,7 +357,7 @@ export default function SessionClient({
                 <div style={{ flex: 1 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.2rem" }}>
                     <span style={{ fontFamily: "var(--font-outfit)", fontWeight: 700, fontSize: "0.95rem" }}>
-                      Bloque {group.block}
+                      {/^\d+$/.test(group.block ?? "") ? `Bloque ${group.block}` : group.block}
                     </span>
                     {isCircuit && (
                       <span style={{ display: "flex", alignItems: "center", gap: "0.25rem", background: "rgba(59,130,246,0.15)", color: "var(--accent-primary)", fontSize: "0.65rem", fontWeight: 700, padding: "0.15rem 0.4rem", borderRadius: "4px", textTransform: "uppercase" as const, letterSpacing: "0.05em" }}>

@@ -291,7 +291,7 @@ export default function WorkoutTracker({ sessionId, logId, userId, exercises, in
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '1.5rem', gap: '2rem' }}>
           <div style={{ textAlign: 'center' }}>
             <div style={S.badge}>
-              <span style={S.blockBadge}>Bloque {currentEx.block || currentBlockIndex} de {totalBlocks}</span>
+              <span style={S.blockBadge}>{/^\d+$/.test(currentEx.block ?? '') ? `Bloque ${currentEx.block}` : currentEx.block} · {currentBlockIndex} de {totalBlocks}</span>
               <span style={S.setBadge}>Set {currentEx.set_number} de {maxSetInBlock}</span>
             </div>
             <h2 style={S.exName}>{currentEx.name}</h2>
@@ -406,7 +406,7 @@ export default function WorkoutTracker({ sessionId, logId, userId, exercises, in
         <div style={S.infoArea}>
           <div>
             <div style={S.badge}>
-              <span style={S.blockBadge}>Bloque {currentEx.block || currentBlockIndex} de {totalBlocks}</span>
+              <span style={S.blockBadge}>{/^\d+$/.test(currentEx.block ?? '') ? `Bloque ${currentEx.block}` : currentEx.block} · {currentBlockIndex} de {totalBlocks}</span>
               <span style={S.setBadge}>Set {currentEx.set_number} de {maxSetInBlock}</span>
             </div>
             <h2 style={S.exName}>{currentEx.name}</h2>

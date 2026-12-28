@@ -1,5 +1,6 @@
 import * as bcrypt from 'bcryptjs';
 import { DB } from './db';
+import { seedUnbreakableWarmupMobility, fixImportedProgramErrors } from './unbreakableSeed';
 
 async function addColumnIfNotExists(table: string, column: string, definition: string): Promise<void> {
   const columns = await DB.query<{ name: string }>(`PRAGMA table_info(${table})`);
@@ -357,6 +358,11 @@ export async function runMigrations(): Promise<void> {
   `);
   // done: pasos del calentamiento tipo Unbreakable marcados ese día
   await addColumnIfNotExists('strength_day_state', 'done', 'INTEGER NOT NULL DEFAULT 0');
+
+  // ── 25. Unbreakable completo: calentamiento y movilidad originales de
+  // cada sesión (capturas de Alberto) y correcciones de la importación ──
+  await fixImportedProgramErrors();
+  await seedUnbreakableWarmupMobility();
 
   // ── 21. Ensure at least one admin user exists ─────────────────────────────
   const adminName = process.env.ADMIN_NAME ?? 'Admin';
