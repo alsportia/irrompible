@@ -1,0 +1,142 @@
+import { DB } from "@/lib/db";
+import { NextRequest, NextResponse } from "next/server";
+import { BILBO_4_DIAS, targetLabel } from "@/lib/strengthRoutines";
+
+// Estado de la rutina Bilbo para un día concreto (por defecto hoy, fecha local
+// que manda el cliente): ejercicios enlazados a free_exercises del usuario
+// (se crean si no existen, para compartir historial con el entrenamiento
+// libre), series ya registradas hoy en free_sets (hecho ✓) y estado
+// saltado/alternativa de strength_day_state.
+
+async function ensureExercise(uid: number, name: string): Promise<number> {
+  const existing = await DB.get<{ free_exercises_id: number }>(
+    `SELECT free_exercises_id FROM free_exercises WHERE users_id = ? AND name = ? LIMIT 1`,
+    [uid, name]
+  );
+  if (existing) return existing.free_exercises_id;
+  const result = await DB.run(
+    `INSERT INTO free_exercises (name, measure_type, is_global, users_id) VALUES (?, 'reps', 0, ?)`,
+    [name, uid]
+  );
+  return result.id;
+}
+
+// La migración de arranque también crea esta tabla; se asegura aquí por si
+// la primera visita llega antes de que termine de ejecutarse.
+async function ensureStateTable(): Promise<void> {
+  await DB.run(`
+    CREATE TABLE IF NOT EXISTS strength_day_state (
+      strength_day_state_id INTEGER PRIMARY KEY AUTOINCREMENT,
+      users_id     INTEGER NOT NULL REFERENCES users(users_id) ON DELETE CASCADE,
+      routine_slug TEXT NOT NULL,
+      day          INTEGER NOT NULL,
+      exercise_key TEXT NOT NULL,
+      session_date TEXT NOT NULL,
+      skipped      INTEGER NOT NULL DEFAULT 0,
+      use_alternative INTEGER NOT NULL DEFAULT 0,
+      updated_at   TEXT DEFAULT (datetime('now')),
+      UNIQUE (users_id, routine_slug, day, exercise_key, session_date)
+    )
+  `);
+}
+
+function validDate(value: string | null): string {
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? value
+    : new Date().toISOString().slice(0, 10);
+}
+
+export async function GET(req: NextRequest) {
+  const uid = parseInt(req.headers.get("x-user-id") ?? "");
+  if (!uid) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+  const date = validDate(req.nextUrl.searchParams.get("date"));
+  await ensureStateTable();
+
+  const stateRows = await DB.query<{
+    day: number; exercise_key: string; skipped: number; use_alternative: number;
+  }>(
+    `SELECT day, exercise_key, skipped, use_alternative
+     FROM strength_day_state
+     WHERE users_id = ? AND routine_slug = ? AND session_date = ?`,
+    [uid, BILBO_4_DIAS.slug, date]
+  );
+  const state = new Map(stateRows.map(r => [`${r.day}:${r.exercise_key}`, r]));
+
+  const days = [];
+  for (const day of BILBO_4_DIAS.days) {
+    const exercises = [];
+    for (const ex of day.exercises) {
+      const exerciseId = await ensureExercise(uid, ex.name);
+      const alternativeId = await ensureExercise(uid, ex.alternative);
+      const st = state.get(`${day.day}:${ex.key}`);
+      const useAlternative = st?.use_alternative === 1;
+      const count = await DB.get<{ n: number }>(
+        `SELECT COUNT(*) as n FROM free_sets
+         WHERE users_id = ? AND session_date = ? AND free_exercises_id IN (?, ?)`,
+        [uid, date, exerciseId, alternativeId]
+      );
+      exercises.push({
+        key: ex.key,
+        name: useAlternative ? ex.alternative : ex.name,
+        mainName: ex.name,
+        alternativeName: ex.alternative,
+        exerciseId: useAlternative ? alternativeId : exerciseId,
+        mainId: exerciseId,
+        alternativeId,
+        useAlternative,
+        skipped: st?.skipped === 1,
+        optional: ex.optional ?? false,
+        bilbo: ex.bilbo ?? false,
+        sets: ex.sets,
+        reps: ex.reps,
+        measure: ex.measure ?? "reps",
+        target: targetLabel(ex),
+        doneSets: Number(count?.n ?? 0),
+      });
+    }
+    days.push({ day: day.day, title: day.title, exercises });
+  }
+
+  return NextResponse.json({
+    slug: BILBO_4_DIAS.slug,
+    name: BILBO_4_DIAS.name,
+    description: BILBO_4_DIAS.description,
+    date,
+    days,
+  });
+}
+
+// Marca un ejercicio como saltado o cambia entre el principal y su alternativa
+export async function POST(req: NextRequest) {
+  const uid = parseInt(req.headers.get("x-user-id") ?? "");
+  if (!uid) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+
+  const b = await req.json().catch(() => null);
+  const date = validDate(typeof b?.date === "string" ? b.date : null);
+  const day = parseInt(b?.day);
+  const key = typeof b?.key === "string" ? b.key : "";
+  const action = typeof b?.action === "string" ? b.action : "";
+  const dayDef = BILBO_4_DIAS.days.find(d => d.day === day);
+  if (!dayDef || !dayDef.exercises.some(e => e.key === key)) {
+    return NextResponse.json({ error: "Ejercicio no encontrado" }, { status: 404 });
+  }
+  if (!["skip", "unskip", "alternative", "original"].includes(action)) {
+    return NextResponse.json({ error: "Acción no válida" }, { status: 400 });
+  }
+
+  await ensureStateTable();
+  await DB.run(
+    `INSERT INTO strength_day_state (users_id, routine_slug, day, exercise_key, session_date, skipped, use_alternative)
+     VALUES (?, ?, ?, ?, ?, 0, 0)
+     ON CONFLICT (users_id, routine_slug, day, exercise_key, session_date) DO NOTHING`,
+    [uid, BILBO_4_DIAS.slug, day, key, date]
+  );
+  const column = action === "skip" || action === "unskip" ? "skipped" : "use_alternative";
+  const value = action === "skip" || action === "alternative" ? 1 : 0;
+  await DB.run(
+    `UPDATE strength_day_state SET ${column} = ?, updated_at = datetime('now')
+     WHERE users_id = ? AND routine_slug = ? AND day = ? AND exercise_key = ? AND session_date = ?`,
+    [value, uid, BILBO_4_DIAS.slug, day, key, date]
+  );
+  return NextResponse.json({ ok: true });
+}

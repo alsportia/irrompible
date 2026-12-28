@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/lib/userContext";
-import { Dumbbell, Settings, LogOut, Info, X, PlusCircle, Check, KeyRound } from "lucide-react";
+import { Dumbbell, Settings, LogOut, Info, X, PlusCircle, Check, KeyRound, ChevronLeft, ChevronRight, NotebookPen, Zap } from "lucide-react";
 import type { Program } from "@/types/index";
 import LoginSelector from "./LoginSelector";
 
@@ -24,6 +24,9 @@ export default function ProgramSelector() {
   const [cpError, setCpError] = useState('');
   const [cpSuccess, setCpSuccess] = useState(false);
   const [cpSaving, setCpSaving] = useState(false);
+  // Entrada unificada: primero las tres categorías; los programas funcionales
+  // se abren desde su categoría. Fuerza y libre tienen sus propias rutas.
+  const [view, setView] = useState<'home' | 'functional'>('home');
 
   useEffect(() => {
     if (!user) { setLoading(false); return; }
@@ -80,7 +83,7 @@ export default function ProgramSelector() {
   if (!user) return <LoginSelector />;
 
   const assignedIds = new Set(programs.map(p => p.id));
-  const unassigned = allPrograms.filter(p => !assignedIds.has(p.id));
+  const unassigned = allPrograms.filter(p => !assignedIds.has(p.id) && p.slug !== 'free-log');
 
   return (
     <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--bg-primary)', padding: '0 1.25rem' }}>
@@ -96,7 +99,9 @@ export default function ProgramSelector() {
           <h1 className="heading-display" style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>
             Hola, {user?.name}
           </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Selecciona tu programa</p>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
+            {view === 'functional' ? 'Entrenamientos funcionales' : 'Elige cómo quieres entrenar hoy'}
+          </p>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -112,39 +117,88 @@ export default function ProgramSelector() {
             </button>
           )}
 
-          {/* Programs */}
-          {loading ? (
-            <p style={{ color: 'var(--text-secondary)', textAlign: 'center', fontSize: '0.875rem' }}>Cargando programas...</p>
-          ) : programs.length === 0 ? (
-            <p style={{ color: 'var(--text-secondary)', textAlign: 'center', fontSize: '0.875rem' }}>
-              No tienes programas asignados. Contacta con el administrador.
-            </p>
+          {/* Entrada unificada: tres categorías */}
+          {view === 'home' ? (
+            <>
+              <button
+                onClick={() => setView('functional')}
+                className="btn-primary glow"
+                style={{ width: '100%', padding: '0.875rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', textAlign: 'left' }}
+              >
+                <Zap size={18} />
+                <span style={{ flex: 1 }}>
+                  Entrenamientos funcionales
+                  <span style={{ display: 'block', fontSize: '0.75rem', fontWeight: 400, opacity: 0.85 }}>Los programas funcionales de irrompible</span>
+                </span>
+                <ChevronRight size={18} />
+              </button>
+              <button
+                onClick={() => router.push('/fuerza')}
+                className="btn-primary glow"
+                style={{ width: '100%', padding: '0.875rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', textAlign: 'left' }}
+              >
+                <Dumbbell size={18} />
+                <span style={{ flex: 1 }}>
+                  Fuerza e hipertrofia
+                  <span style={{ display: 'block', fontSize: '0.75rem', fontWeight: 400, opacity: 0.85 }}>Rutina 4 días Método Bilbo</span>
+                </span>
+                <ChevronRight size={18} />
+              </button>
+              <button
+                onClick={() => router.push('/libre')}
+                className="btn-primary glow"
+                style={{ width: '100%', padding: '0.875rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', textAlign: 'left' }}
+              >
+                <NotebookPen size={18} />
+                <span style={{ flex: 1 }}>
+                  Entrenamiento libre
+                  <span style={{ display: 'block', fontSize: '0.75rem', fontWeight: 400, opacity: 0.85 }}>Registra el ejercicio que quieras, con tus progresiones</span>
+                </span>
+                <ChevronRight size={18} />
+              </button>
+            </>
           ) : (
-            programs.map(program => (
-              <div key={program.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <button
-                  onClick={() => router.push(program.slug === 'free-log' ? '/libre' : `/?programId=${program.id}`)}
-                  className="btn-primary glow"
-                  style={{ flex: 1, padding: '0.875rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
-                >
-                  <Dumbbell size={18} />
-                  {program.name}
-                </button>
-                {(program.description || program.image_url) && (
-                  <button
-                    onClick={() => setInfoProgram(program)}
-                    style={{ flexShrink: 0, width: '2.75rem', height: '2.75rem', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--glass-bg)', border: '1px solid var(--glass-border)', borderRadius: 'var(--radius-md)', color: 'var(--text-secondary)', cursor: 'pointer' }}
-                    aria-label={`Información sobre ${program.name}`}
-                  >
-                    <Info size={18} />
-                  </button>
-                )}
-              </div>
-            ))
+            <>
+              <button
+                onClick={() => setView('home')}
+                style={{ width: '100%', padding: '0.625rem 1rem', display: 'flex', alignItems: 'center', gap: '0.25rem', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)', fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'inherit' }}
+              >
+                <ChevronLeft size={16} /> Volver
+              </button>
+              {loading ? (
+                <p style={{ color: 'var(--text-secondary)', textAlign: 'center', fontSize: '0.875rem' }}>Cargando programas...</p>
+              ) : programs.filter(program => program.slug !== 'free-log').length === 0 ? (
+                <p style={{ color: 'var(--text-secondary)', textAlign: 'center', fontSize: '0.875rem' }}>
+                  No tienes programas funcionales asignados. Contacta con el administrador.
+                </p>
+              ) : (
+                programs.filter(program => program.slug !== 'free-log').map(program => (
+                  <div key={program.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <button
+                      onClick={() => router.push(`/?programId=${program.id}`)}
+                      className="btn-primary glow"
+                      style={{ flex: 1, padding: '0.875rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                    >
+                      <Dumbbell size={18} />
+                      {program.name}
+                    </button>
+                    {(program.description || program.image_url) && (
+                      <button
+                        onClick={() => setInfoProgram(program)}
+                        style={{ flexShrink: 0, width: '2.75rem', height: '2.75rem', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--glass-bg)', border: '1px solid var(--glass-border)', borderRadius: 'var(--radius-md)', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                        aria-label={`Información sobre ${program.name}`}
+                      >
+                        <Info size={18} />
+                      </button>
+                    )}
+                  </div>
+                ))
+              )}
+            </>
           )}
 
           {/* Request more programs */}
-          {!loading && unassigned.length > 0 && (
+          {view === 'functional' && !loading && unassigned.length > 0 && (
             <button
               onClick={() => setShowRequest(true)}
               style={{ width: '100%', padding: '0.75rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)', fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'inherit', backdropFilter: 'blur(8px)' }}

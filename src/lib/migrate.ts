@@ -336,6 +336,25 @@ export async function runMigrations(): Promise<void> {
     WHERE p.slug = 'free-log'
   `);
 
+  // ── 24. Fuerza e hipertrofia: estado del día (saltado / alternativa elegida) ──
+  // La rutina vive en código (src/lib/strengthRoutines.ts) y las series en
+  // free_sets; aquí solo se guarda, por usuario y fecha, qué ejercicio se
+  // saltó o se cambió por su alternativa.
+  await DB.run(`
+    CREATE TABLE IF NOT EXISTS strength_day_state (
+      strength_day_state_id INTEGER PRIMARY KEY AUTOINCREMENT,
+      users_id     INTEGER NOT NULL REFERENCES users(users_id) ON DELETE CASCADE,
+      routine_slug TEXT NOT NULL,
+      day          INTEGER NOT NULL,
+      exercise_key TEXT NOT NULL,
+      session_date TEXT NOT NULL,
+      skipped      INTEGER NOT NULL DEFAULT 0,
+      use_alternative INTEGER NOT NULL DEFAULT 0,
+      updated_at   TEXT DEFAULT (datetime('now')),
+      UNIQUE (users_id, routine_slug, day, exercise_key, session_date)
+    )
+  `);
+
   // ── 21. Ensure at least one admin user exists ─────────────────────────────
   const adminName = process.env.ADMIN_NAME ?? 'Admin';
   const adminEmail = process.env.ADMIN_EMAIL ?? 'admin@unbreakable.app';
