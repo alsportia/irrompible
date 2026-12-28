@@ -55,11 +55,28 @@ export async function seedMuscleHunters(): Promise<void> {
   if (!program) return;
   // Reanudable: si una ejecución anterior se cortó a medias, se crean
   // solo las sesiones que falten.
-  const existingRows = await DB.query<{ session_code: string }>(
-    'SELECT session_code FROM sessions WHERE programs_id = ?',
+  const existingRows = await DB.query<{ sessions_id: number; session_code: string; rows: number }>(
+    `SELECT s.sessions_id, s.session_code, COUNT(se.set_exercise_id) AS rows
+     FROM sessions s
+     LEFT JOIN sets st ON st.sessions_id = s.sessions_id
+     LEFT JOIN set_exercises se ON se.set_id = st.set_id
+     WHERE s.programs_id = ?
+     GROUP BY s.sessions_id, s.session_code`,
     [program.programs_id]
   );
-  const existingCodes = new Set(existingRows.map((r) => r.session_code));
+  const existingCodes = new Set<string>();
+  for (const row of existingRows) {
+    if (row.rows > 0) {
+      existingCodes.add(row.session_code);
+    } else {
+      // Sesión creada pero sin ejercicios (siembra cortada): se rehace.
+      await DB.run(
+        'DELETE FROM sets WHERE sessions_id = ?',
+        [row.sessions_id]
+      );
+      await DB.run('DELETE FROM sessions WHERE sessions_id = ?', [row.sessions_id]);
+    }
+  }
   if (existingCodes.size >= MUSCLE_HUNTERS.length) return;
 
   const nameToId = new Map<string, number>();
