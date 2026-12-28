@@ -63,12 +63,14 @@ async function insertBlock(
  * «Calentamiento» en el programa, no hace nada.
  */
 export async function seedUnbreakableWarmupMobility(): Promise<void> {
-  const already = await DB.get<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM sets st
+  // Reanudable por sesión: se completa solo lo que falte.
+  const doneRows = await DB.query<{ session_code: string }>(
+    `SELECT s.session_code FROM sets st
      JOIN sessions s ON s.sessions_id = st.sessions_id
      WHERE s.session_code LIKE 'unbreakable_s%' AND st.block_label = 'Calentamiento'`
   );
-  if (already && already.n > 0) return;
+  const doneCodes = new Set(doneRows.map((r) => r.session_code));
+  if (doneCodes.size >= 50) return;
 
   const sessions = await DB.query<{ sessions_id: number; session_code: string }>(
     `SELECT sessions_id, session_code FROM sessions WHERE session_code LIKE 'unbreakable_s%'`
@@ -83,7 +85,7 @@ export async function seedUnbreakableWarmupMobility(): Promise<void> {
   for (const session of sessions) {
     const num = Number(session.session_code.replace('unbreakable_s', ''));
     const data = UB_WARMUP_MOBILITY[num];
-    if (!data) continue;
+    if (!data || doneCodes.has(session.session_code)) continue;
     const maxRow = await DB.get<{ m: number | null }>(
       'SELECT MAX(block_order) AS m FROM sets WHERE sessions_id = ?',
       [session.sessions_id]

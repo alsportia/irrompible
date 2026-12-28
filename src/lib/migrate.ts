@@ -1,6 +1,7 @@
 import * as bcrypt from 'bcryptjs';
 import { DB } from './db';
 import { seedUnbreakableWarmupMobility, fixImportedProgramErrors } from './unbreakableSeed';
+import { deleteEmptyPrograms, seedMuscleHunters } from './muscleHuntersSeed';
 
 async function addColumnIfNotExists(table: string, column: string, definition: string): Promise<void> {
   const columns = await DB.query<{ name: string }>(`PRAGMA table_info(${table})`);
@@ -363,6 +364,11 @@ export async function runMigrations(): Promise<void> {
   // cada sesión (capturas de Alberto) y correcciones de la importación ──
   await fixImportedProgramErrors();
   await seedUnbreakableWarmupMobility();
+
+  // ── 26. Borrar programas vacíos (Vital, Irrompible) y crear Muscle
+  // Hunters desde los PDF semanales ──
+  await deleteEmptyPrograms();
+  await seedMuscleHunters();
 
   // ── 21. Ensure at least one admin user exists ─────────────────────────────
   const adminName = process.env.ADMIN_NAME ?? 'Admin';
