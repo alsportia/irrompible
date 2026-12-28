@@ -94,7 +94,75 @@ export const BILBO_4_DIAS: StrengthRoutine = {
   ],
 };
 
-export const STRENGTH_ROUTINES: StrengthRoutine[] = [BILBO_4_DIAS];
+// Full Body 3 días, adaptada al material de Alberto igual que la de 4 días:
+// prensa/jacka → sentadilla con barra en Speediance, press banca y contractora
+// en Speediance, press militar con mancuernas, curl barra Z → curl con
+// mancuernas. El día 2 se reconstruyó siguiendo el patrón de los días 1 y 3
+// (las capturas de Alberto eran parciales): pendiente de su confirmación.
+export const FULL_BODY_3_DIAS: StrengthRoutine = {
+  slug: "full-body-3-dias",
+  name: "Full Body 3 días Método Bilbo",
+  description: "3 días cuerpo completo · serie Bilbo + series normales · descanso 2-3 min tras la Bilbo y 1:30-2 min en el resto",
+  days: [
+    {
+      day: 1,
+      title: "Cuerpo completo",
+      exercises: [
+        { key: "sentadilla-barra-speediance", name: "Sentadilla con barra (Speediance)", alternative: "Sentadilla goblet con kettlebell", bilbo: true, sets: 1, reps: "8-12" },
+        { key: "extensiones-cuadriceps", name: "Extensiones de cuádriceps (Speediance)", alternative: "Zancadas con mancuernas", sets: 2, reps: "8-15" },
+        { key: "press-banca-speediance", name: "Press banca (Speediance)", alternative: "Press banca con mancuernas", bilbo: true, sets: 1, reps: "8-12" },
+        { key: "contractora-speediance", name: "Contractora (Speediance)", alternative: "Cruce de poleas (Speediance)", sets: 2, reps: "8-12" },
+        { key: "polea-triceps-barra", name: "Polea tríceps con barra (Speediance)", alternative: "Fondos de tríceps en barras", bilbo: true, sets: 1, reps: "8-12" },
+        { key: "polea-cuerda-cabeza", name: "Polea con cuerda sobre la cabeza (Speediance)", alternative: "Extensión de tríceps con mancuerna sobre la cabeza", sets: 1, reps: "10-15" },
+        { key: "press-militar-mancuernas", name: "Press militar con mancuernas", alternative: "Press militar (Speediance)", bilbo: true, sets: 1, reps: "8-12" },
+        { key: "elevaciones-laterales", name: "Elevaciones laterales con mancuernas", alternative: "Elevaciones laterales (Speediance)", sets: 2, reps: "8-12" },
+        { key: "jalones-speediance", name: "Jalones (Speediance)", alternative: "Dominadas asistidas en barras", bilbo: true, sets: 1, reps: "8-12" },
+        { key: "curl-mancuernas", name: "Curl con mancuernas", alternative: "Curl en polea baja (Speediance)", sets: 2, reps: "8-12" },
+        crunch,
+      ],
+    },
+    {
+      day: 2,
+      title: "Cuerpo completo",
+      exercises: [
+        { key: "press-banca-speediance", name: "Press banca (Speediance)", alternative: "Press banca con mancuernas", bilbo: true, sets: 1, reps: "8-12" },
+        { key: "contractora-speediance", name: "Contractora (Speediance)", alternative: "Cruce de poleas (Speediance)", sets: 2, reps: "8-12" },
+        { key: "polea-triceps-barra", name: "Polea tríceps con barra (Speediance)", alternative: "Fondos de tríceps en barras", bilbo: true, sets: 1, reps: "8-15" },
+        { key: "polea-cuerda-cabeza", name: "Polea con cuerda sobre la cabeza (Speediance)", alternative: "Extensión de tríceps con mancuerna sobre la cabeza", sets: 1, reps: "10-15" },
+        { key: "press-militar-mancuernas", name: "Press militar con mancuernas", alternative: "Press militar (Speediance)", bilbo: true, sets: 1, reps: "8-12" },
+        { key: "elevaciones-laterales", name: "Elevaciones laterales con mancuernas", alternative: "Elevaciones laterales (Speediance)", sets: 2, reps: "8-12" },
+        { key: "jalones-speediance", name: "Jalones (Speediance)", alternative: "Dominadas asistidas en barras", bilbo: true, sets: 1, reps: "8-12" },
+        { key: "curl-mancuernas", name: "Curl con mancuernas", alternative: "Curl en polea baja (Speediance)", sets: 2, reps: "8-12" },
+        { key: "sentadilla-barra-speediance", name: "Sentadilla con barra (Speediance)", alternative: "Sentadilla goblet con kettlebell", bilbo: true, sets: 1, reps: "8-12" },
+        { key: "extensiones-cuadriceps", name: "Extensiones de cuádriceps (Speediance)", alternative: "Zancadas con mancuernas", sets: 2, reps: "8-15" },
+        crunch,
+      ],
+    },
+    {
+      day: 3,
+      title: "Cuerpo completo",
+      exercises: [
+        { key: "jalones-speediance", name: "Jalones (Speediance)", alternative: "Dominadas asistidas en barras", bilbo: true, sets: 2, reps: "8-12" },
+        { key: "curl-martillo", name: "Curl martillo simultáneo de pie", alternative: "Curl martillo con kettlebell", sets: 2, reps: "8-12" },
+        { key: "press-inclinado-mancuernas", name: "Press inclinado con mancuernas", alternative: "Press inclinado (Speediance)", sets: 2, reps: "8-12" },
+        { key: "contractora-speediance", name: "Contractora (Speediance)", alternative: "Cruce de poleas (Speediance)", sets: 2, reps: "8-12" },
+        { key: "polea-triceps-barra", name: "Polea tríceps con barra (Speediance)", alternative: "Fondos de tríceps en barras", bilbo: true, sets: 1, reps: "8-15" },
+        { key: "polea-cuerda-cabeza", name: "Polea con cuerda sobre la cabeza (Speediance)", alternative: "Extensión de tríceps con mancuerna sobre la cabeza", sets: 1, reps: "10-15" },
+        { key: "press-militar-mancuernas", name: "Press militar con mancuernas", alternative: "Press militar (Speediance)", bilbo: true, sets: 1, reps: "8-12" },
+        { key: "elevaciones-laterales", name: "Elevaciones laterales con mancuernas", alternative: "Elevaciones laterales (Speediance)", sets: 2, reps: "8-12" },
+        { key: "sentadilla-barra-speediance", name: "Sentadilla con barra (Speediance)", alternative: "Sentadilla goblet con kettlebell", bilbo: true, sets: 1, reps: "8-12" },
+        { key: "extensiones-cuadriceps", name: "Extensiones de cuádriceps (Speediance)", alternative: "Zancadas con mancuernas", sets: 2, reps: "8-15" },
+        crunch,
+      ],
+    },
+  ],
+};
+
+export const STRENGTH_ROUTINES: StrengthRoutine[] = [BILBO_4_DIAS, FULL_BODY_3_DIAS];
+
+export function getStrengthRoutine(slug: string | null | undefined): StrengthRoutine | null {
+  return STRENGTH_ROUTINES.find(r => r.slug === slug) ?? null;
+}
 
 export function targetLabel(ex: StrengthExercise): string {
   const base = `${ex.sets}×${ex.reps}`;

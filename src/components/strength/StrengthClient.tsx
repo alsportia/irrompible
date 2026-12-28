@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Dumbbell, Repeat, SkipForward } from "lucide-react";
 import { useUser } from "@/lib/userContext";
 import LoginSelector from "../LoginSelector";
+import { STRENGTH_ROUTINES } from "@/lib/strengthRoutines";
 
 // Misma paleta clara que el entrenamiento libre
 const PAGE_BG = "#f2f2f2";
@@ -48,7 +49,7 @@ function nowTime(): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function useRoutineState() {
+function useRoutineState(slug: string = "bilbo-4-dias") {
   const { user } = useUser();
   const [state, setState] = useState<RoutineState | null>(null);
   const [error, setError] = useState("");
@@ -56,18 +57,18 @@ function useRoutineState() {
 
   const load = useCallback(async () => {
     if (!user) return;
-    const res = await fetch(`/api/strength/state?date=${date}`, {
+    const res = await fetch(`/api/strength/state?routine=${slug}&date=${date}`, {
       headers: { "x-user-id": String(user.id) },
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) { setError(data?.error ?? "Error al cargar la rutina"); return; }
     setState(data);
-  }, [user, date]);
+  }, [user, date, slug]);
 
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    fetch(`/api/strength/state?date=${date}`, { headers: { "x-user-id": String(user.id) } })
+    fetch(`/api/strength/state?routine=${slug}&date=${date}`, { headers: { "x-user-id": String(user.id) } })
       .then(async res => {
         const data = await res.json().catch(() => null);
         if (cancelled) return;
@@ -76,7 +77,7 @@ function useRoutineState() {
       })
       .catch(() => { if (!cancelled) setError("Error al cargar la rutina"); });
     return () => { cancelled = true; };
-  }, [user, date]);
+  }, [user, date, slug]);
   return { user, state, error, date, reload: load };
 }
 
@@ -103,27 +104,24 @@ function Shell({ backHref, kicker, title, children }: {
 
 // ── Lista de rutinas de fuerza e hipertrofia ────────────────────────────────
 export function StrengthList() {
-  const { user, state } = useRoutineState();
+  const { user } = useUser();
   if (!user) return <LoginSelector />;
   return (
     <Shell backHref="/programs" kicker={user.name} title="Fuerza e hipertrofia">
       <p style={{ fontSize: "0.85rem", color: TEXT_MUTED, margin: 0 }}>Elige una rutina</p>
-      <Link href="/fuerza/bilbo-4-dias" style={{ ...card, display: "flex", alignItems: "center", gap: "0.75rem", textDecoration: "none", border: `1.5px solid ${ACCENT}` }}>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <b style={{ display: "block", fontSize: "1rem" }}>
-            Rutina 4 días Método Bilbo
-            <span style={{ marginLeft: "0.5rem", fontSize: "0.68rem", fontWeight: 700, padding: "0.15rem 0.55rem", borderRadius: "999px", background: ACCENT_GRADIENT, color: "#fff", verticalAlign: "middle" }}>ACTUAL</span>
-          </b>
-          <small style={{ color: TEXT_MUTED }}>{state?.description ?? "4 días · serie Bilbo + series normales"}</small>
-        </span>
-        <ChevronRight size={20} color={TEXT_MUTED} />
-      </Link>
-      <div style={{ ...card, display: "flex", alignItems: "center", gap: "0.75rem", opacity: 0.55 }}>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <b style={{ display: "block", fontSize: "1rem" }}>Full Body 3 días Método Bilbo</b>
-          <small style={{ color: TEXT_MUTED }}>Guardada para más adelante</small>
-        </span>
-      </div>
+      {STRENGTH_ROUTINES.map((routine, i) => (
+        <Link key={routine.slug} href={`/fuerza/${routine.slug}`}
+          style={{ ...card, display: "flex", alignItems: "center", gap: "0.75rem", textDecoration: "none", border: `1.5px solid ${i === 0 ? ACCENT : BORDER}` }}>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <b style={{ display: "block", fontSize: "1rem" }}>
+              {routine.name}
+              {i === 0 && <span style={{ marginLeft: "0.5rem", fontSize: "0.68rem", fontWeight: 700, padding: "0.15rem 0.55rem", borderRadius: "999px", background: ACCENT_GRADIENT, color: "#fff", verticalAlign: "middle" }}>ACTUAL</span>}
+            </b>
+            <small style={{ color: TEXT_MUTED }}>{routine.description}</small>
+          </span>
+          <ChevronRight size={20} color={TEXT_MUTED} />
+        </Link>
+      ))}
       <div style={{ ...card, opacity: 0.55, textAlign: "center", fontSize: "0.9rem", color: TEXT_MUTED }}>
         ＋ Añadir rutina
         <div style={{ fontSize: "0.78rem" }}>Para futuras rutinas de fuerza</div>
@@ -133,12 +131,12 @@ export function StrengthList() {
 }
 
 // ── Entrenamiento del día ───────────────────────────────────────────────────
-export function StrengthDay() {
-  const { user, state, error, date, reload } = useRoutineState();
+export function StrengthDay({ slug = "bilbo-4-dias" }: { slug?: string }) {
+  const { user, state, error, date, reload } = useRoutineState(slug);
   const searchParams = useSearchParams();
   const [day, setDay] = useState(() => {
     const d = parseInt(searchParams.get("dia") ?? "");
-    return d >= 1 && d <= 4 ? d : 1;
+    return d >= 1 && d <= 7 ? d : 1;
   });
 
   if (!user) return <LoginSelector />;
@@ -150,17 +148,17 @@ export function StrengthDay() {
     await fetch("/api/strength/state", {
       method: "POST",
       headers: { "x-user-id": String(user.id), "Content-Type": "application/json" },
-      body: JSON.stringify({ date, day, key, action }),
+      body: JSON.stringify({ routine: slug, date, day, key, action }),
     });
     await reload();
   };
 
   return (
-    <Shell backHref="/fuerza" kicker="Fuerza e hipertrofia" title="Rutina 4 días Método Bilbo">
+    <Shell backHref="/fuerza" kicker="Fuerza e hipertrofia" title={state?.name ?? "Rutina"}>
       <div style={{ display: "flex", gap: "0.4rem" }}>
-        {[1, 2, 3, 4].map(d => (
+        {(state?.days.map(d => d.day) ?? [1]).map(d => (
           <button key={d} onClick={() => setDay(d)}
-            style={{ flex: 1, padding: "0.55rem 0", borderRadius: "0.8rem", cursor: "pointer", fontFamily: "inherit", fontSize: "0.85rem", fontWeight: 700,
+            style={{ flex: 1, padding: "0.55rem 0", borderRadius: "0.8rem", cursor: "pointer", fontFamily: "inherit", fontSize: "0.85rem", fontWeight: 700, textAlign: "center",
               border: `1px solid ${d === day ? ACCENT : BORDER}`,
               background: d === day ? ACCENT_GRADIENT : CARD_BG,
               color: d === day ? "#fff" : TEXT }}>
@@ -195,7 +193,7 @@ export function StrengthDay() {
                       background: done ? ACCENT_GRADIENT : "transparent", color: done ? "#fff" : TEXT_MUTED }}>
                       {done ? <Check size={15} /> : i + 1}
                     </span>
-                    <Link href={`/fuerza/bilbo-4-dias/ejercicio?dia=${day}&clave=${ex.key}`}
+                    <Link href={`/fuerza/${slug}/ejercicio?dia=${day}&clave=${ex.key}`}
                       style={{ flex: 1, minWidth: 0, textDecoration: "none", color: TEXT }}>
                       <b style={{ display: "block", fontSize: "0.95rem" }}>
                         {ex.name}
@@ -236,8 +234,8 @@ export function StrengthDay() {
 // ── Registro de un ejercicio de la rutina ───────────────────────────────────
 interface SetRow { id: number | null; weight: string; reps: string; seconds: string }
 
-export function StrengthExerciseLog() {
-  const { user, state, error, date } = useRoutineState();
+export function StrengthExerciseLog({ slug = "bilbo-4-dias" }: { slug?: string }) {
+  const { user, state, error, date } = useRoutineState(slug);
   const router = useRouter();
   const searchParams = useSearchParams();
   const day = parseInt(searchParams.get("dia") ?? "1") || 1;
@@ -273,7 +271,7 @@ export function StrengthExerciseLog() {
 
   if (!user) return <LoginSelector />;
 
-  const backHref = `/fuerza/bilbo-4-dias?dia=${day}`;
+  const backHref = `/fuerza/${slug}?dia=${day}`;
 
   const save = async () => {
     if (!ex || !rows) return;
@@ -290,7 +288,7 @@ export function StrengthExerciseLog() {
           reps: row.reps,
           durationSeconds: row.seconds,
           weightKg: row.weight,
-          notes: `Rutina Bilbo · Día ${day}${isBilbo ? " · Serie Bilbo" : ""}`,
+          notes: `${state?.name ?? "Rutina Bilbo"} · Día ${day}${isBilbo ? " · Serie Bilbo" : ""}`,
         });
         const res = row.id
           ? await fetch(`/api/free/sets/${row.id}`, { method: "PUT", headers: { "x-user-id": String(user.id), "Content-Type": "application/json" }, body })

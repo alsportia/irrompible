@@ -1,8 +1,8 @@
 import { DB } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
-import { BILBO_4_DIAS, targetLabel } from "@/lib/strengthRoutines";
+import { BILBO_4_DIAS, getStrengthRoutine, targetLabel } from "@/lib/strengthRoutines";
 
-// Estado de la rutina Bilbo para un día concreto (por defecto hoy, fecha local
+// Estado de una rutina de fuerza (por defecto la Bilbo 4 días) para un día concreto (por defecto hoy, fecha local
 // que manda el cliente): ejercicios enlazados a free_exercises del usuario
 // (se crean si no existen, para compartir historial con el entrenamiento
 // libre), series ya registradas hoy en free_sets (hecho ✓) y estado
@@ -50,6 +50,7 @@ export async function GET(req: NextRequest) {
   const uid = parseInt(req.headers.get("x-user-id") ?? "");
   if (!uid) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
   const date = validDate(req.nextUrl.searchParams.get("date"));
+  const routine = getStrengthRoutine(req.nextUrl.searchParams.get("routine")) ?? BILBO_4_DIAS;
   await ensureStateTable();
 
   const stateRows = await DB.query<{
@@ -58,12 +59,12 @@ export async function GET(req: NextRequest) {
     `SELECT day, exercise_key, skipped, use_alternative
      FROM strength_day_state
      WHERE users_id = ? AND routine_slug = ? AND session_date = ?`,
-    [uid, BILBO_4_DIAS.slug, date]
+    [uid, routine.slug, date]
   );
   const state = new Map(stateRows.map(r => [`${r.day}:${r.exercise_key}`, r]));
 
   const days = [];
-  for (const day of BILBO_4_DIAS.days) {
+  for (const day of routine.days) {
     const exercises = [];
     for (const ex of day.exercises) {
       const exerciseId = await ensureExercise(uid, ex.name);
@@ -98,9 +99,9 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({
-    slug: BILBO_4_DIAS.slug,
-    name: BILBO_4_DIAS.name,
-    description: BILBO_4_DIAS.description,
+    slug: routine.slug,
+    name: routine.name,
+    description: routine.description,
     date,
     days,
   });
@@ -116,7 +117,8 @@ export async function POST(req: NextRequest) {
   const day = parseInt(b?.day);
   const key = typeof b?.key === "string" ? b.key : "";
   const action = typeof b?.action === "string" ? b.action : "";
-  const dayDef = BILBO_4_DIAS.days.find(d => d.day === day);
+  const routine = getStrengthRoutine(typeof b?.routine === "string" ? b.routine : null) ?? BILBO_4_DIAS;
+  const dayDef = routine.days.find(d => d.day === day);
   if (!dayDef || !dayDef.exercises.some(e => e.key === key)) {
     return NextResponse.json({ error: "Ejercicio no encontrado" }, { status: 404 });
   }
@@ -129,14 +131,14 @@ export async function POST(req: NextRequest) {
     `INSERT INTO strength_day_state (users_id, routine_slug, day, exercise_key, session_date, skipped, use_alternative)
      VALUES (?, ?, ?, ?, ?, 0, 0)
      ON CONFLICT (users_id, routine_slug, day, exercise_key, session_date) DO NOTHING`,
-    [uid, BILBO_4_DIAS.slug, day, key, date]
+    [uid, routine.slug, day, key, date]
   );
   const column = action === "skip" || action === "unskip" ? "skipped" : "use_alternative";
   const value = action === "skip" || action === "alternative" ? 1 : 0;
   await DB.run(
     `UPDATE strength_day_state SET ${column} = ?, updated_at = datetime('now')
      WHERE users_id = ? AND routine_slug = ? AND day = ? AND exercise_key = ? AND session_date = ?`,
-    [value, uid, BILBO_4_DIAS.slug, day, key, date]
+    [value, uid, routine.slug, day, key, date]
   );
   return NextResponse.json({ ok: true });
 }

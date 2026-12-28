@@ -90,19 +90,37 @@ export default function ProgramSelector() {
       {/* Glow */}
       <div style={{ position: 'fixed', top: '-100px', left: '-50px', width: '16rem', height: '16rem', background: 'radial-gradient(circle, rgba(255,255,255,0.04) 0%, transparent 70%)', borderRadius: '50%', filter: 'blur(60px)', pointerEvents: 'none' }} />
 
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', maxWidth: '28rem', margin: '0 auto', width: '100%', position: 'relative', zIndex: 10 }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: view === 'functional' ? 'flex-start' : 'center', maxWidth: '28rem', margin: '0 auto', width: '100%', position: 'relative', zIndex: 10, overflowY: 'auto', padding: view === 'functional' ? '2rem 0 2.5rem' : 0 }}>
         {/* Header */}
-        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <div style={{ width: '4rem', height: '4rem', borderRadius: '50%', background: 'var(--glass-bg)', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem', color: 'var(--accent-primary)' }}>
-            <Dumbbell size={28} />
+        {view === 'functional' ? (
+          <header style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
+            <button
+              onClick={() => setView('home')}
+              aria-label="Volver"
+              style={{ width: '2.5rem', height: '2.5rem', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--glass-bg)', border: '1px solid var(--glass-border)', color: 'var(--text-secondary)', cursor: 'pointer', flexShrink: 0, fontFamily: 'inherit' }}
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0 }}>{user?.name}</p>
+              <h1 className="heading-display" style={{ fontSize: '1.45rem', margin: 0, lineHeight: 1.15 }}>
+                Entrenamientos funcionales
+              </h1>
+            </div>
+          </header>
+        ) : (
+          <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+            <div style={{ width: '4rem', height: '4rem', borderRadius: '50%', background: 'var(--glass-bg)', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem', color: 'var(--accent-primary)' }}>
+              <Dumbbell size={28} />
+            </div>
+            <h1 className="heading-display" style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>
+              Hola, {user?.name}
+            </h1>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
+              Elige cómo quieres entrenar hoy
+            </p>
           </div>
-          <h1 className="heading-display" style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>
-            Hola, {user?.name}
-          </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
-            {view === 'functional' ? 'Entrenamientos funcionales' : 'Elige cómo quieres entrenar hoy'}
-          </p>
-        </div>
+        )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {/* Admin panel button */}
@@ -140,7 +158,7 @@ export default function ProgramSelector() {
                 <Dumbbell size={18} />
                 <span style={{ flex: 1 }}>
                   Fuerza e hipertrofia
-                  <span style={{ display: 'block', fontSize: '0.75rem', fontWeight: 400, opacity: 0.85 }}>Rutina 4 días Método Bilbo</span>
+                  <span style={{ display: 'block', fontSize: '0.75rem', fontWeight: 400, opacity: 0.85 }}>Rutinas Método Bilbo de 4 y 3 días</span>
                 </span>
                 <ChevronRight size={18} />
               </button>
@@ -159,12 +177,6 @@ export default function ProgramSelector() {
             </>
           ) : (
             <>
-              <button
-                onClick={() => setView('home')}
-                style={{ width: '100%', padding: '0.625rem 1rem', display: 'flex', alignItems: 'center', gap: '0.25rem', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)', fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'inherit' }}
-              >
-                <ChevronLeft size={16} /> Volver
-              </button>
               {loading ? (
                 <p style={{ color: 'var(--text-secondary)', textAlign: 'center', fontSize: '0.875rem' }}>Cargando programas...</p>
               ) : programs.filter(program => program.slug !== 'free-log').length === 0 ? (
