@@ -166,25 +166,58 @@ export const STRENGTH_ROUTINES: StrengthRoutine[] = [BILBO_4_DIAS, FULL_BODY_3_D
 // de hacerlo durante años —jumping jacks al empezar, patadas de burro en
 // cuadrupedia y puente de glúteos—. La secuencia exacta por sesión del
 // programa original no se conservó; esta es la versión acordada con Alberto.
+export interface WarmupSegment {
+  /** Nombre a mostrar si difiere del paso (p. ej. paseo de oso / de cangrejo) */
+  label?: string;
+  /** Segundos con cuenta atrás; sin segundos, se avanza a mano */
+  seconds?: number;
+  /** Repeticiones orientativas cuando no va por tiempo */
+  reps?: string;
+  /** Vídeo local del ejercicio, si existe en public/videos */
+  video?: string;
+}
+
 export interface WarmupStep {
   key: string;
   name: string;
   dose: string;
+  segments: WarmupSegment[];
 }
 
 export const WARMUP_NAME = "Calentamiento tipo Unbreakable";
 export const WARMUP_STEPS: WarmupStep[] = [
-  { key: "jumping-jacks", name: "Jumping jacks", dose: "45-60 s" },
-  { key: "giros-articulares", name: "Giros articulares", dose: "30 s" },
-  { key: "balanceo-piernas", name: "Balanceo de piernas frontal y lateral", dose: "8 por pierna" },
-  { key: "estiramiento-munecas", name: "Estiramiento de muñecas", dose: "30 s" },
-  { key: "vaca-gato", name: "Vaca-gato", dose: "8 repeticiones" },
-  { key: "patadas-burro", name: "Patadas de burro en cuadrupedia", dose: "8 por pierna" },
-  { key: "puente-gluteos", name: "Puente de glúteos", dose: "12 repeticiones" },
-  { key: "sentadilla-munecas", name: "Sentadilla con calentamiento de muñecas o rotación de cadera", dose: "8 repeticiones" },
-  { key: "flexion-escapular", name: "Flexión escapular", dose: "10 repeticiones" },
-  { key: "paseo-oso-cangrejo", name: "Paseo de oso y paseo de cangrejo", dose: "20-30 s cada uno" },
-  { key: "tabla-deltoides", name: "Tabla de deltoides", dose: "2×30 s · 10 s de descanso" },
+  { key: "jumping-jacks", name: "Jumping jacks", dose: "45-60 s",
+    segments: [{ seconds: 60, video: "/videos/Saltos con separación de piernas.3gpp" }] },
+  { key: "giros-articulares", name: "Giros articulares", dose: "30 s",
+    segments: [{ seconds: 30, video: "/videos/Giros articulares.3gpp" }] },
+  { key: "balanceo-piernas", name: "Balanceo de piernas frontal y lateral", dose: "8 por pierna",
+    segments: [
+      { label: "Balanceo de piernas frontal", reps: "8 por pierna", video: "/videos/Balanceo de piernas (derecha).3gpp" },
+      { label: "Balanceo de piernas lateral", reps: "8 por pierna", video: "/videos/Balanceo de piernas lateral (derecha).3gpp" },
+    ] },
+  { key: "estiramiento-munecas", name: "Estiramiento de muñecas", dose: "30 s",
+    segments: [{ seconds: 30, video: "/videos/Estiramiento de muñecas.3gpp" }] },
+  { key: "vaca-gato", name: "Vaca-gato", dose: "8 repeticiones",
+    segments: [{ reps: "8 repeticiones", video: "/videos/Vaca-gato.3gpp" }] },
+  { key: "patadas-burro", name: "Patadas de burro en cuadrupedia", dose: "8 por pierna",
+    segments: [{ reps: "8 por pierna", video: "/videos/Patadas de burro.3gpp" }] },
+  { key: "puente-gluteos", name: "Puente de glúteos", dose: "12 repeticiones",
+    segments: [{ reps: "12 repeticiones" }] },
+  { key: "sentadilla-munecas", name: "Sentadilla con calentamiento de muñecas o rotación de cadera", dose: "8 repeticiones",
+    segments: [{ reps: "8 repeticiones", video: "/videos/Sentadilla con calentamiento de muñecas.3gpp" }] },
+  { key: "flexion-escapular", name: "Flexión escapular", dose: "10 repeticiones",
+    segments: [{ reps: "10 repeticiones", video: "/videos/Flexión escapular.3gpp" }] },
+  { key: "paseo-oso-cangrejo", name: "Paseo de oso y paseo de cangrejo", dose: "20-30 s cada uno",
+    segments: [
+      { label: "Paseo de oso", seconds: 30, video: "/videos/Paseo de oso.3gpp" },
+      { label: "Paseo de cangrejo", seconds: 30, video: "/videos/Paseo de cangrejo.3gpp" },
+    ] },
+  { key: "tabla-deltoides", name: "Tabla de deltoides", dose: "2×30 s · 10 s de descanso",
+    segments: [
+      { label: "Tabla de deltoides · 1 de 2", seconds: 30, video: "/videos/Tabla de deltoides.3gpp" },
+      { label: "Descanso", seconds: 10 },
+      { label: "Tabla de deltoides · 2 de 2", seconds: 30, video: "/videos/Tabla de deltoides.3gpp" },
+    ] },
 ];
 
 export function getStrengthRoutine(slug: string | null | undefined): StrengthRoutine | null {

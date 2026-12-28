@@ -106,6 +106,7 @@ export async function GET(req: NextRequest) {
       key: step.key,
       name: step.name,
       dose: step.dose,
+      segments: step.segments,
       done: state.get(`${day.day}:calentamiento:${step.key}`)?.done === 1,
     }));
     const warmupSkipped = state.get(`${day.day}:calentamiento:saltado`)?.done === 1;

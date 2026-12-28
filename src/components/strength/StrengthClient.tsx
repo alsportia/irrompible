@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, ChevronLeft, ChevronRight, Dumbbell, Repeat, SkipForward } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Dumbbell, Pause, Play, Repeat, SkipBack, SkipForward, X } from "lucide-react";
 import { useUser } from "@/lib/userContext";
 import LoginSelector from "../LoginSelector";
 import { STRENGTH_ROUTINES } from "@/lib/strengthRoutines";
@@ -35,7 +35,8 @@ interface StrengthExerciseState {
   optional: boolean; bilbo: boolean; sets: number; reps: string;
   measure: "reps" | "time"; target: string; doneSets: number;
 }
-interface WarmupStepState { key: string; name: string; dose: string; done: boolean }
+interface WarmupSegmentState { label?: string; seconds?: number; reps?: string; video?: string }
+interface WarmupStepState { key: string; name: string; dose: string; segments?: WarmupSegmentState[]; done: boolean }
 interface StrengthDayState { day: number; title: string; exercises: StrengthExerciseState[]; warmup: WarmupStepState[]; warmupSkipped: boolean }
 interface RoutineState { slug: string; name: string; description: string; warmupName: string; date: string; days: StrengthDayState[] }
 
@@ -131,10 +132,143 @@ export function StrengthList() {
   );
 }
 
+
+// ── Calentamiento guiado: vídeo + temporizador, estilo Bilbo ────────────────
+interface PlayerSegment extends WarmupSegmentState { stepKey: string; stepName: string; lastOfStep: boolean }
+
+function WarmupPlayer({ steps, onStepDone, onClose }: {
+  steps: WarmupStepState[];
+  onStepDone: (key: string) => void;
+  onClose: () => void;
+}) {
+  const segments: PlayerSegment[] = steps.flatMap(step =>
+    (step.segments?.length ? step.segments : [{ reps: step.dose }]).map((seg, i, arr) => ({
+      ...seg, stepKey: step.key, stepName: step.name, lastOfStep: i === arr.length - 1,
+    }))
+  );
+  const [index, setIndex] = useState(0);
+  const [running, setRunning] = useState(true);
+  const [remaining, setRemaining] = useState<number | null>(segments[0]?.seconds ?? null);
+  const finished = index >= segments.length;
+  const seg = finished ? null : segments[index];
+
+  const goTo = (next: number) => {
+    setIndex(next);
+    setRemaining(segments[next]?.seconds ?? null);
+    setRunning(true);
+  };
+  const advance = (markDone: boolean) => {
+    if (seg && markDone && seg.lastOfStep) onStepDone(seg.stepKey);
+    if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(120);
+    goTo(index + 1);
+  };
+
+  useEffect(() => {
+    if (!running || remaining === null || finished) return;
+    if (remaining <= 0) { advance(true); return; }
+    const t = setTimeout(() => setRemaining(r => (r === null ? null : r - 1)), 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, remaining, finished]);
+
+  const mmss = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
+  const progress = segments.length ? Math.min(index, segments.length) / segments.length : 0;
+
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 60, background: PAGE_BG, color: TEXT, display: "flex", flexDirection: "column", overflowY: "auto" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.9rem 1rem" }}>
+        <button onClick={onClose} aria-label="Cerrar"
+          style={{ width: "2.4rem", height: "2.4rem", borderRadius: "50%", border: `1px solid ${BORDER}`, background: CARD_BG, color: TEXT, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+          <X size={19} />
+        </button>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ margin: 0, fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: ACCENT_STRONG }}>Calentamiento guiado</p>
+          <p style={{ margin: 0, fontSize: "0.82rem", color: TEXT_MUTED }}>
+            {finished ? "Terminado" : `Paso ${index + 1} de ${segments.length}`}
+          </p>
+        </div>
+      </div>
+      <div style={{ height: "0.5rem", margin: "0 1rem", borderRadius: "999px", background: "#e7e7e7", overflow: "hidden" }}>
+        <div style={{ height: "100%", width: `${progress * 100}%`, background: ACCENT_GRADIENT, transition: "width 0.3s" }} />
+      </div>
+
+      {finished ? (
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "1rem", padding: "2rem 1.25rem", textAlign: "center" }}>
+          <span style={{ width: "4.5rem", height: "4.5rem", borderRadius: "50%", background: ACCENT_GRADIENT, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Check size={36} />
+          </span>
+          <h2 style={{ margin: 0, fontSize: "1.5rem" }}>Calentamiento hecho</h2>
+          <p style={{ margin: 0, color: TEXT_MUTED }}>A por el entrenamiento del día.</p>
+          <button onClick={onClose}
+            style={{ marginTop: "0.5rem", padding: "0.9rem 2rem", borderRadius: "999px", border: "none", background: ACCENT_GRADIENT, color: "#fff", fontSize: "1rem", fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+            Cerrar
+          </button>
+        </div>
+      ) : seg && (
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "1rem", padding: "1rem" }}>
+          <section style={{ ...card, padding: "1rem" }}>
+            <h2 style={{ margin: "0 0 0.2rem", fontSize: "1.35rem", lineHeight: 1.2 }}>{seg.label ?? seg.stepName}</h2>
+            <p style={{ margin: 0, color: TEXT_MUTED, fontSize: "0.9rem" }}>
+              {seg.seconds ? `${seg.seconds} segundos` : seg.reps}
+            </p>
+            <div style={{ marginTop: "0.9rem", borderRadius: "1rem", overflow: "hidden", background: "#111", aspectRatio: "4 / 3", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              {seg.video ? (
+                <video key={seg.video + index} src={encodeURI(seg.video)} autoPlay muted loop playsInline
+                  style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+              ) : (
+                <div style={{ color: "#fff", textAlign: "center", padding: "1rem" }}>
+                  <Dumbbell size={40} style={{ opacity: 0.7 }} />
+                  <p style={{ margin: "0.5rem 0 0", fontSize: "0.9rem", opacity: 0.85 }}>Sin vídeo para este ejercicio</p>
+                </div>
+              )}
+            </div>
+            <p style={{ margin: "1rem 0 0", textAlign: "center", fontSize: "3.4rem", fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", color: remaining !== null && remaining <= 5 ? ACCENT_STRONG : TEXT }}>
+              {remaining !== null ? mmss(remaining) : seg.reps}
+            </p>
+            {remaining !== null && (
+              <div style={{ height: "0.45rem", marginTop: "0.7rem", borderRadius: "999px", background: "#f0f0f0", overflow: "hidden" }}>
+                <div style={{ height: "100%", width: `${seg.seconds ? (remaining / seg.seconds) * 100 : 0}%`, background: ACCENT_GRADIENT, transition: "width 1s linear" }} />
+              </div>
+            )}
+          </section>
+
+          <div style={{ display: "flex", gap: "0.6rem", alignItems: "stretch" }}>
+            <button onClick={() => goTo(Math.max(0, index - 1))} disabled={index === 0} aria-label="Anterior"
+              style={{ flex: 1, padding: "0.9rem 0", borderRadius: "1rem", border: `1px solid ${BORDER}`, background: CARD_BG, color: index === 0 ? TEXT_MUTED : TEXT, cursor: index === 0 ? "default" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "inherit" }}>
+              <SkipBack size={20} />
+            </button>
+            {remaining !== null ? (
+              <button onClick={() => setRunning(r => !r)}
+                style={{ flex: 2, padding: "0.9rem 0", borderRadius: "1rem", border: "none", background: ACCENT_GRADIENT, color: "#fff", fontSize: "1rem", fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.45rem", fontFamily: "inherit" }}>
+                {running ? <Pause size={20} /> : <Play size={20} />} {running ? "Pausar" : "Seguir"}
+              </button>
+            ) : (
+              <button onClick={() => advance(true)}
+                style={{ flex: 2, padding: "0.9rem 0", borderRadius: "1rem", border: "none", background: ACCENT_GRADIENT, color: "#fff", fontSize: "1rem", fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.45rem", fontFamily: "inherit" }}>
+                <Check size={20} /> Hecho
+              </button>
+            )}
+            <button onClick={() => advance(false)} aria-label="Saltar"
+              style={{ flex: 1, padding: "0.9rem 0", borderRadius: "1rem", border: `1px solid ${BORDER}`, background: CARD_BG, color: TEXT, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.3rem", fontWeight: 700, fontFamily: "inherit" }}>
+              <SkipForward size={20} /> Saltar
+            </button>
+          </div>
+          {index + 1 < segments.length && (
+            <p style={{ margin: 0, textAlign: "center", color: TEXT_MUTED, fontSize: "0.85rem" }}>
+              Siguiente: {segments[index + 1].label ?? segments[index + 1].stepName}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Entrenamiento del día ───────────────────────────────────────────────────
 export function StrengthDay({ slug = "bilbo-4-dias" }: { slug?: string }) {
   const { user, state, error, date, reload } = useRoutineState(slug);
   const searchParams = useSearchParams();
+  const [playerOpen, setPlayerOpen] = useState(false);
   const [day, setDay] = useState(() => {
     const d = parseInt(searchParams.get("dia") ?? "");
     return d >= 1 && d <= 7 ? d : 1;
@@ -158,6 +292,13 @@ export function StrengthDay({ slug = "bilbo-4-dias" }: { slug?: string }) {
 
   return (
     <Shell backHref="/fuerza" kicker="Fuerza e hipertrofia" title={state?.name ?? "Rutina"}>
+      {playerOpen && dayState && (
+        <WarmupPlayer
+          steps={dayState.warmup}
+          onStepDone={(key) => { void act(key, "warmup-done"); }}
+          onClose={() => setPlayerOpen(false)}
+        />
+      )}
       <div style={{ display: "flex", gap: "0.4rem" }}>
         {(state?.days.map(d => d.day) ?? [1]).map(d => (
           <button key={d} onClick={() => setDay(d)}
@@ -190,6 +331,10 @@ export function StrengthDay({ slug = "bilbo-4-dias" }: { slug?: string }) {
           <div style={{ height: "0.5rem", borderRadius: "999px", background: "#f0f0f0", overflow: "hidden", marginBottom: "1rem" }}>
             <div style={{ height: "100%", width: `${warmupTotal ? (warmupDone / warmupTotal) * 100 : 0}%`, background: ACCENT_GRADIENT, transition: "width 0.3s" }} />
           </div>
+          <button onClick={() => setPlayerOpen(true)}
+            style={{ width: "100%", marginBottom: "0.8rem", padding: "0.85rem 0", borderRadius: "1rem", border: "none", background: ACCENT_GRADIENT, color: "#fff", fontSize: "0.98rem", fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", fontFamily: "inherit" }}>
+            <Play size={19} /> Hacer calentamiento guiado
+          </button>
           <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
             {dayState.warmup.map((step, i) => (
               <button key={step.key} onClick={() => act(step.key, step.done ? "warmup-undone" : "warmup-done")}
