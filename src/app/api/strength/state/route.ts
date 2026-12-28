@@ -1,6 +1,6 @@
 import { DB } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
-import { BILBO_4_DIAS, getStrengthRoutine, targetLabel } from "@/lib/strengthRoutines";
+import { BILBO_4_DIAS, getStrengthRoutine, targetLabel, WARMUP_NAME, WARMUP_STEPS } from "@/lib/strengthRoutines";
 
 // Estado de una rutina de fuerza (por defecto la Bilbo 4 días) para un día concreto (por defecto hoy, fecha local
 // que manda el cliente): ejercicios enlazados a free_exercises del usuario
@@ -34,10 +34,17 @@ async function ensureStateTable(): Promise<void> {
       session_date TEXT NOT NULL,
       skipped      INTEGER NOT NULL DEFAULT 0,
       use_alternative INTEGER NOT NULL DEFAULT 0,
+      done         INTEGER NOT NULL DEFAULT 0,
       updated_at   TEXT DEFAULT (datetime('now')),
       UNIQUE (users_id, routine_slug, day, exercise_key, session_date)
     )
   `);
+  // La columna done (pasos del calentamiento marcados) se añadió después;
+  // en bases ya creadas hay que agregarla.
+  const cols = await DB.query<{ name: string }>(`PRAGMA table_info(strength_day_state)`);
+  if (!cols.some(c => c.name === "done")) {
+    await DB.run(`ALTER TABLE strength_day_state ADD COLUMN done INTEGER NOT NULL DEFAULT 0`);
+  }
 }
 
 function validDate(value: string | null): string {
@@ -54,9 +61,9 @@ export async function GET(req: NextRequest) {
   await ensureStateTable();
 
   const stateRows = await DB.query<{
-    day: number; exercise_key: string; skipped: number; use_alternative: number;
+    day: number; exercise_key: string; skipped: number; use_alternative: number; done: number;
   }>(
-    `SELECT day, exercise_key, skipped, use_alternative
+    `SELECT day, exercise_key, skipped, use_alternative, done
      FROM strength_day_state
      WHERE users_id = ? AND routine_slug = ? AND session_date = ?`,
     [uid, routine.slug, date]
@@ -95,13 +102,21 @@ export async function GET(req: NextRequest) {
         doneSets: Number(count?.n ?? 0),
       });
     }
-    days.push({ day: day.day, title: day.title, exercises });
+    const warmup = WARMUP_STEPS.map(step => ({
+      key: step.key,
+      name: step.name,
+      dose: step.dose,
+      done: state.get(`${day.day}:calentamiento:${step.key}`)?.done === 1,
+    }));
+    const warmupSkipped = state.get(`${day.day}:calentamiento:saltado`)?.done === 1;
+    days.push({ day: day.day, title: day.title, exercises, warmup, warmupSkipped });
   }
 
   return NextResponse.json({
     slug: routine.slug,
     name: routine.name,
     description: routine.description,
+    warmupName: WARMUP_NAME,
     date,
     days,
   });
@@ -119,14 +134,43 @@ export async function POST(req: NextRequest) {
   const action = typeof b?.action === "string" ? b.action : "";
   const routine = getStrengthRoutine(typeof b?.routine === "string" ? b.routine : null) ?? BILBO_4_DIAS;
   const dayDef = routine.days.find(d => d.day === day);
-  if (!dayDef || !dayDef.exercises.some(e => e.key === key)) {
+  if (!dayDef) {
+    return NextResponse.json({ error: "Día no encontrado" }, { status: 404 });
+  }
+
+  await ensureStateTable();
+
+  // Pasos del calentamiento: se guardan como exercise_key
+  // "calentamiento:<paso>" con la columna done. "todo" marca/desmarca todos
+  // y "saltado" registra que hoy se salta el calentamiento entero.
+  if (["warmup-done", "warmup-undone"].includes(action)) {
+    const value = action === "warmup-done" ? 1 : 0;
+    const keys = key === "todo"
+      ? WARMUP_STEPS.map(s => `calentamiento:${s.key}`)
+      : key === "saltado" || WARMUP_STEPS.some(s => s.key === key)
+        ? [`calentamiento:${key}`]
+        : null;
+    if (!keys) {
+      return NextResponse.json({ error: "Paso de calentamiento no encontrado" }, { status: 404 });
+    }
+    for (const exerciseKey of keys) {
+      await DB.run(
+        `INSERT INTO strength_day_state (users_id, routine_slug, day, exercise_key, session_date, skipped, use_alternative, done)
+         VALUES (?, ?, ?, ?, ?, 0, 0, ?)
+         ON CONFLICT (users_id, routine_slug, day, exercise_key, session_date)
+         DO UPDATE SET done = excluded.done, updated_at = datetime('now')`,
+        [uid, routine.slug, day, exerciseKey, date, value]
+      );
+    }
+    return NextResponse.json({ ok: true });
+  }
+
+  if (!dayDef.exercises.some(e => e.key === key)) {
     return NextResponse.json({ error: "Ejercicio no encontrado" }, { status: 404 });
   }
   if (!["skip", "unskip", "alternative", "original"].includes(action)) {
     return NextResponse.json({ error: "Acción no válida" }, { status: 400 });
   }
-
-  await ensureStateTable();
   await DB.run(
     `INSERT INTO strength_day_state (users_id, routine_slug, day, exercise_key, session_date, skipped, use_alternative)
      VALUES (?, ?, ?, ?, ?, 0, 0)

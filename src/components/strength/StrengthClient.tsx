@@ -35,8 +35,9 @@ interface StrengthExerciseState {
   optional: boolean; bilbo: boolean; sets: number; reps: string;
   measure: "reps" | "time"; target: string; doneSets: number;
 }
-interface StrengthDayState { day: number; title: string; exercises: StrengthExerciseState[] }
-interface RoutineState { slug: string; name: string; description: string; date: string; days: StrengthDayState[] }
+interface WarmupStepState { key: string; name: string; dose: string; done: boolean }
+interface StrengthDayState { day: number; title: string; exercises: StrengthExerciseState[]; warmup: WarmupStepState[]; warmupSkipped: boolean }
+interface RoutineState { slug: string; name: string; description: string; warmupName: string; date: string; days: StrengthDayState[] }
 
 function todayLocal(): string {
   const d = new Date();
@@ -143,6 +144,8 @@ export function StrengthDay({ slug = "bilbo-4-dias" }: { slug?: string }) {
   const dayState = state?.days.find(d => d.day === day);
   const doneCount = dayState?.exercises.filter(e => e.doneSets > 0).length ?? 0;
   const total = dayState?.exercises.length ?? 0;
+  const warmupDone = dayState?.warmup.filter(s => s.done).length ?? 0;
+  const warmupTotal = dayState?.warmup.length ?? 0;
 
   const act = async (key: string, action: string) => {
     await fetch("/api/strength/state", {
@@ -169,6 +172,52 @@ export function StrengthDay({ slug = "bilbo-4-dias" }: { slug?: string }) {
 
       {error && <p style={{ color: "#f87171", fontSize: "0.875rem", margin: 0 }}>{error}</p>}
       {!state && !error && <p style={{ color: TEXT_MUTED, fontSize: "0.875rem" }}>Cargando rutina...</p>}
+
+      {dayState && (
+        <section style={{ ...card, opacity: dayState.warmupSkipped ? 0.65 : 1 }}>
+          <p style={{ fontSize: "0.9rem", fontWeight: 700, margin: "0 0 0.15rem" }}>
+            {state?.warmupName ?? "Calentamiento"} · unos 6 min
+            {warmupTotal > 0 && warmupDone === warmupTotal && !dayState.warmupSkipped && (
+              <span style={{ marginLeft: "0.45rem", fontSize: "0.65rem", fontWeight: 800, color: ACCENT_STRONG }}>HECHO</span>
+            )}
+            {dayState.warmupSkipped && (
+              <span style={{ marginLeft: "0.45rem", fontSize: "0.65rem", fontWeight: 800, color: TEXT_MUTED }}>SALTADO HOY</span>
+            )}
+          </p>
+          <p style={{ fontSize: "0.8rem", color: TEXT_MUTED, margin: "0 0 0.6rem" }}>
+            {warmupDone} de {warmupTotal} pasos hechos hoy · toca cada paso al terminarlo
+          </p>
+          <div style={{ height: "0.5rem", borderRadius: "999px", background: "#f0f0f0", overflow: "hidden", marginBottom: "1rem" }}>
+            <div style={{ height: "100%", width: `${warmupTotal ? (warmupDone / warmupTotal) * 100 : 0}%`, background: ACCENT_GRADIENT, transition: "width 0.3s" }} />
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
+            {dayState.warmup.map((step, i) => (
+              <button key={step.key} onClick={() => act(step.key, step.done ? "warmup-undone" : "warmup-done")}
+                style={{ display: "flex", alignItems: "center", gap: "0.65rem", textAlign: "left", border: `1px solid ${step.done ? ACCENT : BORDER}`, borderRadius: "1rem", padding: "0.6rem 0.85rem", background: step.done ? ACCENT_SOFT : CARD_BG, color: TEXT, cursor: "pointer", fontFamily: "inherit" }}>
+                <span style={{ width: "1.7rem", height: "1.7rem", borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.8rem", fontWeight: 800,
+                  border: `1.5px solid ${step.done ? ACCENT_STRONG : TEXT_MUTED}`,
+                  background: step.done ? ACCENT_GRADIENT : "transparent", color: step.done ? "#fff" : TEXT_MUTED }}>
+                  {step.done ? <Check size={15} /> : i + 1}
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <b style={{ display: "block", fontSize: "0.92rem" }}>{step.name}</b>
+                  <small style={{ color: TEXT_MUTED }}>{step.dose}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+          <div style={{ display: "flex", gap: "0.4rem", marginTop: "0.8rem", flexWrap: "wrap" }}>
+            <button onClick={() => act("todo", warmupDone === warmupTotal ? "warmup-undone" : "warmup-done")}
+              style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", fontSize: "0.75rem", fontWeight: 600, padding: "0.35rem 0.7rem", borderRadius: "999px", border: `1px solid ${BORDER}`, background: "#fafafa", color: TEXT, cursor: "pointer", fontFamily: "inherit" }}>
+              <Check size={13} /> {warmupDone === warmupTotal ? "Desmarcar todo" : "Marcar todo hecho"}
+            </button>
+            <button onClick={() => act("saltado", dayState.warmupSkipped ? "warmup-undone" : "warmup-done")}
+              style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", fontSize: "0.75rem", fontWeight: 600, padding: "0.35rem 0.7rem", borderRadius: "999px", border: `1px solid ${BORDER}`, background: "#fafafa", color: TEXT, cursor: "pointer", fontFamily: "inherit" }}>
+              <SkipForward size={13} /> {dayState.warmupSkipped ? "Deshacer salto" : "Saltar hoy"}
+            </button>
+          </div>
+        </section>
+      )}
 
       {dayState && (
         <section style={card}>

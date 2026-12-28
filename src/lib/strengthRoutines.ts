@@ -160,6 +160,33 @@ export const FULL_BODY_3_DIAS: StrengthRoutine = {
 
 export const STRENGTH_ROUTINES: StrengthRoutine[] = [BILBO_4_DIAS, FULL_BODY_3_DIAS];
 
+// Calentamiento tipo Unbreakable (programa de Marcos Vázquez en Mammoth
+// Hunters, origen del nombre de esta app): reconstruido el 28/12/2026 a
+// partir del repertorio original de ejercicios y de lo que Alberto recuerda
+// de hacerlo durante años —jumping jacks al empezar, patadas de burro en
+// cuadrupedia y puente de glúteos—. La secuencia exacta por sesión del
+// programa original no se conservó; esta es la versión acordada con Alberto.
+export interface WarmupStep {
+  key: string;
+  name: string;
+  dose: string;
+}
+
+export const WARMUP_NAME = "Calentamiento tipo Unbreakable";
+export const WARMUP_STEPS: WarmupStep[] = [
+  { key: "jumping-jacks", name: "Jumping jacks", dose: "45-60 s" },
+  { key: "giros-articulares", name: "Giros articulares", dose: "30 s" },
+  { key: "balanceo-piernas", name: "Balanceo de piernas frontal y lateral", dose: "8 por pierna" },
+  { key: "estiramiento-munecas", name: "Estiramiento de muñecas", dose: "30 s" },
+  { key: "vaca-gato", name: "Vaca-gato", dose: "8 repeticiones" },
+  { key: "patadas-burro", name: "Patadas de burro en cuadrupedia", dose: "8 por pierna" },
+  { key: "puente-gluteos", name: "Puente de glúteos", dose: "12 repeticiones" },
+  { key: "sentadilla-munecas", name: "Sentadilla con calentamiento de muñecas o rotación de cadera", dose: "8 repeticiones" },
+  { key: "flexion-escapular", name: "Flexión escapular", dose: "10 repeticiones" },
+  { key: "paseo-oso-cangrejo", name: "Paseo de oso y paseo de cangrejo", dose: "20-30 s cada uno" },
+  { key: "tabla-deltoides", name: "Tabla de deltoides", dose: "2×30 s · 10 s de descanso" },
+];
+
 export function getStrengthRoutine(slug: string | null | undefined): StrengthRoutine | null {
   return STRENGTH_ROUTINES.find(r => r.slug === slug) ?? null;
 }

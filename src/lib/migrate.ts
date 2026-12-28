@@ -350,10 +350,13 @@ export async function runMigrations(): Promise<void> {
       session_date TEXT NOT NULL,
       skipped      INTEGER NOT NULL DEFAULT 0,
       use_alternative INTEGER NOT NULL DEFAULT 0,
+      done         INTEGER NOT NULL DEFAULT 0,
       updated_at   TEXT DEFAULT (datetime('now')),
       UNIQUE (users_id, routine_slug, day, exercise_key, session_date)
     )
   `);
+  // done: pasos del calentamiento tipo Unbreakable marcados ese día
+  await addColumnIfNotExists('strength_day_state', 'done', 'INTEGER NOT NULL DEFAULT 0');
 
   // ── 21. Ensure at least one admin user exists ─────────────────────────────
   const adminName = process.env.ADMIN_NAME ?? 'Admin';
