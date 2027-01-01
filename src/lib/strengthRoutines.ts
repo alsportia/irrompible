@@ -158,7 +158,58 @@ export const FULL_BODY_3_DIAS: StrengthRoutine = {
   ],
 };
 
-export const STRENGTH_ROUTINES: StrengthRoutine[] = [BILBO_4_DIAS, FULL_BODY_3_DIAS];
+// Programa puente de recuperación (01/01/2027): vuelta progresiva tras la
+// caída del 11/12/2026 con golpe en el costado derecho. 3 días de cuerpo
+// completo suave, sin serie Bilbo, sin rotaciones ni crunch/planchas al
+// principio; 2 series por ejercicio dejando 3-4 repeticiones en reserva.
+// Progresión por sensaciones: si al día siguiente el costado no se
+// resiente, subir un poco el peso o añadir una serie; si se resiente,
+// bajar. Ejercicios guiados en la Speediance (pestañas Recovery/Warmup y
+// básicos guiados) o con mancuernas ligeras. Puente de 2-3 semanas antes
+// de pasar a la rutina Bilbo.
+export const RECUPERACION_3_DIAS: StrengthRoutine = {
+  slug: "recuperacion-3-dias",
+  name: "Recuperación progresiva 3 días",
+  description: "3 días cuerpo completo suave · sin serie Bilbo · 2 series dejando 3-4 repeticiones en reserva · progresa solo si el costado no se resiente al día siguiente",
+  days: [
+    {
+      day: 1,
+      title: "Cuerpo completo suave",
+      exercises: [
+        { key: "press-banca-speediance", name: "Press banca (Speediance)", alternative: "Press banca con mancuernas ligeras", sets: 2, reps: "10-12 suaves" },
+        { key: "jalones-speediance", name: "Jalones (Speediance)", alternative: "Remo gironda (Speediance)", sets: 2, reps: "10-12 suaves" },
+        { key: "sentadilla-goblet", name: "Sentadilla goblet con kettlebell ligera", alternative: "Sentadilla con barra (Speediance) muy ligera", sets: 2, reps: "10-12 suaves" },
+        { key: "puente-gluteos", name: "Puente de glúteos", alternative: "Hip Thrust (Speediance)", sets: 2, reps: "12" },
+        { key: "dead-bug", name: "Dead Bug (sin peso)", alternative: "Bird Dog (sin peso)", sets: 2, reps: "6-8 por lado, lento" },
+      ],
+    },
+    {
+      day: 2,
+      title: "Cuerpo completo suave",
+      exercises: [
+        { key: "press-militar-mancuernas", name: "Press militar con mancuernas ligeras", alternative: "Press militar (Speediance) ligero", sets: 2, reps: "10-12 suaves" },
+        { key: "remo-gironda", name: "Remo gironda (Speediance)", alternative: "Jalones (Speediance)", sets: 2, reps: "10-12 suaves" },
+        { key: "extensiones-cuadriceps", name: "Extensiones de cuádriceps (Speediance)", alternative: "Sentadilla goblet con kettlebell ligera", sets: 2, reps: "10-15 suaves" },
+        { key: "femoral-tumbado", name: "Femoral tumbado (Speediance)", alternative: "Puente de glúteos", sets: 2, reps: "10-15 suaves" },
+        { key: "bird-dog", name: "Bird Dog (sin peso)", alternative: "Dead Bug (sin peso)", sets: 2, reps: "6-8 por lado, lento" },
+      ],
+    },
+    {
+      day: 3,
+      title: "Cuerpo completo suave",
+      exercises: [
+        { key: "contractora-speediance", name: "Contractora (Speediance)", alternative: "Press banca (Speediance) ligero", sets: 2, reps: "10-12 suaves" },
+        { key: "elevaciones-laterales", name: "Elevaciones laterales con mancuernas ligeras", alternative: "Elevaciones laterales (Speediance)", sets: 2, reps: "10-15 suaves" },
+        { key: "curl-mancuernas", name: "Curl con mancuernas ligeras", alternative: "Polea baja con cuerda delante (Speediance)", sets: 2, reps: "10-12 suaves" },
+        { key: "polea-triceps-barra", name: "Polea tríceps con barra (Speediance)", alternative: "Extensión de tríceps con mancuerna sobre la cabeza", sets: 2, reps: "10-12 suaves" },
+        { key: "gemelo-una-pierna", name: "Gemelo a una pierna sin peso", alternative: "Gemelo de pie (Speediance) ligero", sets: 2, reps: "12-15" },
+        { key: "dead-bug", name: "Dead Bug (sin peso)", alternative: "Bird Dog (sin peso)", sets: 2, reps: "6-8 por lado, lento", optional: true },
+      ],
+    },
+  ],
+};
+
+export const STRENGTH_ROUTINES: StrengthRoutine[] = [RECUPERACION_3_DIAS, BILBO_4_DIAS, FULL_BODY_3_DIAS];
 
 // Calentamiento tipo Unbreakable (programa de Marcos Vázquez en Mammoth
 // Hunters, origen del nombre de esta app): reconstruido el 28/12/2026 a
